@@ -6,5 +6,6 @@
       "destination": "/api/next"
     }
   ],
-  "buildCommand": "node scripts/write-supabase-config.js"
+  "buildCommand": "node scripts/write-supabase-config.js",
+  "framework": null
 }
