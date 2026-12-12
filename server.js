@@ -474,7 +474,7 @@ if (require.main === module) {
     });
 
     server.listen(PORT, () => {
-        console.log('next.js listening on port ' + PORT);
+        console.log('server.js listening on port ' + PORT);
     });
 }
 

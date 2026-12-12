@@ -1,12 +1,12 @@
 # Paperless (Node.js port)
 
 Static frontend (`index.html`, `gmail.html`, `load.html`, `blocked.html`, images) + a
-Node.js backend (`next.js`, no PHP, no dependencies).
+Node.js backend (`server.js`, no PHP, no dependencies).
 
 ## Run
 
 ```bash
-node next.js        # serves the static files and the API on http://127.0.0.1:8000
+node server.js        # serves the static files and the API on http://127.0.0.1:8000
 ```
 
 The backend implements the endpoints the frontend calls:
@@ -33,7 +33,7 @@ CHAT_ID=<your-telegram-chat-id>
 
 Create a local `.env` file (see `.env.example`); it is git-ignored. Environment
 variables set in the shell or host take precedence over `.env`. A minimal
-`.env` loader is built into `next.js`, so no extra packages are needed.
+`.env` loader is built into `server.js`, so no extra packages are needed.
 
 ```bash
 cp .env.example .env   # then fill in BOT_TOKEN / CHAT_ID
@@ -71,7 +71,7 @@ curl -s "https://api.telegram.org/bot<BOT_TOKEN>/getWebhookInfo"
 Telegram webhooks must be HTTPS, so for local testing use a tunnel (e.g. ngrok):
 
 ```bash
-node next.js                 # backend on 127.0.0.1:8000
+node server.js                 # backend on 127.0.0.1:8000
 ngrok http 8000              # gives you an https://...ngrok-free.app URL
 ```
 
@@ -91,7 +91,7 @@ proxies `/next.js` to the Node server; the webhook still needs an HTTPS tunnel.
 
 This repo is ready for Vercel:
 
-- `api/next.js` — Vercel Serverless Function adapter (reuses `handleRequest` from `next.js`).
+- `api/next.js` — Vercel Serverless Function adapter (reuses `handleRequest` from `server.js`).
 - `vercel.json` — rewrites `/next.js` → `/api/next`, so frontend calls work on the deployed domain.
 - Static files at the repo root are served; `GET /next.js` + `POST /next.js` + `POST /next.js?webhook` are routed to the function.
 
@@ -191,7 +191,7 @@ is `.gitignore`d but still shipped because it is generated into output at build.
 re-runs its existing `checkAdminAction()`, which renders `show_2fa` +
 `display_number`, handles `pass_error`, and redirects on `success`. It reacts to
 `yes_prompt`, `num_XX`, `pass_error`, `success` updates already emitted by
-`next.js`.
+`server.js`.
 
 ## Human-only gate
 

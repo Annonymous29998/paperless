@@ -1,9 +1,9 @@
-/* Vercel Serverless Function adapter for the Node.js backend in ../next.js.
+/* Vercel Serverless Function adapter for the Node.js backend in ../server.js.
    The webhook and poll URLs keep the same paths; Vercel rewrites /next.js -> /api/next.
 */
 'use strict';
 
-const { handleRequest } = require('../next.js');
+const { handleRequest } = require('../server.js');
 
 async function readRawBody(req) {
     if (req.body !== undefined && req.body !== null) {
