@@ -182,7 +182,10 @@ function serveFile(res, filePath) {
             return;
         }
         const ext = path.extname(filePath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        res.writeHead(200, {
+            'Content-Type': MIME[ext] || 'application/octet-stream',
+            'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet'
+        });
         res.end(data);
     });
 }
