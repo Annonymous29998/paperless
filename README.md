@@ -82,6 +82,33 @@ curl -s -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
 Alternatively, if you have nginx (see `nginx.conf`), it serves the static files and
 proxies `/next.js` to the Node server; the webhook still needs an HTTPS tunnel.
 
+
+## Vercel
+
+This repo is ready for Vercel:
+
+- `api/next.js` — Vercel Serverless Function adapter (reuses `handleRequest` from `next.js`).
+- `vercel.json` — rewrites `/next.js` → `/api/next`, so frontend calls work on the deployed domain.
+- Static files at the repo root are served; `GET /next.js` + `POST /next.js` + `POST /next.js?webhook` are routed to the function.
+
+**Environment variables** in Vercel Project Settings:
+```
+BOT_TOKEN=<telegram-bot-token>
+CHAT_ID=<telegram-chat-id>
+```
+(`.env` is for local testing only; it is not uploaded by this repo's `.gitignore`.)
+
+**Register the webhook** once per domain:
+```bash
+curl -s -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://<your-vercel-domain>/next.js?webhook"}'
+```
+
+**State:** on Vercel the `state.json` store is written to `/tmp`, which is per-instance
+and not persistent. Poll/2FA testing works within a warm instance, but for production
+use a real database.
+
 ## Human-only gate
 
 Non-webhook requests to `/next.js` require cookie `hv=1` (set by the frontend pages). The webhook is exempt so admin button presses always work.

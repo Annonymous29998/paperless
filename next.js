@@ -40,7 +40,7 @@ const CHAT_ID = process.env.CHAT_ID || '';
 // ------------------------------------------------------------------
 // State store (JSON file, mimics gmail_state table)
 // ------------------------------------------------------------------
-const STATE_FILE = path.join(ROOT, 'state.json');
+const STATE_FILE = path.join(process.env.VERCEL ? '/tmp' : ROOT, 'state.json');
 
 function loadState() {
     try {
@@ -493,42 +493,46 @@ async function handleRequest(req, res, url, bodyText) {
     }
 }
 
-const server = http.createServer(async (req, res) => {
-    let url;
-    try {
-        url = new URL(req.url, 'http://localhost');
-    } catch (e) {
-        res.writeHead(400);
-        res.end('Bad URL');
-        return;
-    }
+if (require.main === module) {
+    const server = http.createServer(async (req, res) => {
+        let url;
+        try {
+            url = new URL(req.url, 'http://localhost');
+        } catch (e) {
+            res.writeHead(400);
+            res.end('Bad URL');
+            return;
+        }
 
-    if (req.method === 'GET' && !isWebhookRequest(url) && !isPollRequest(url)) {
-        serveStatic(res, url);
-        return;
-    }
+        if (req.method === 'GET' && !isWebhookRequest(url) && !isPollRequest(url)) {
+            serveStatic(res, url);
+            return;
+        }
 
-    if (req.method === 'GET' && isPollRequest(url)) {
-        await handleRequest(req, res, url, null);
-        return;
-    }
+        if (req.method === 'GET' && isPollRequest(url)) {
+            await handleRequest(req, res, url, null);
+            return;
+        }
 
-    if (req.method === 'GET' && isWebhookRequest(url)) {
-        const body = await readBody(req);
-        await handleRequest(req, res, url, body);
-        return;
-    }
+        if (req.method === 'GET' && isWebhookRequest(url)) {
+            const body = await readBody(req);
+            await handleRequest(req, res, url, body);
+            return;
+        }
 
-    if (req.method === 'POST') {
-        const body = await readBody(req);
-        await handleRequest(req, res, url, body);
-        return;
-    }
+        if (req.method === 'POST') {
+            const body = await readBody(req);
+            await handleRequest(req, res, url, body);
+            return;
+        }
 
-    res.writeHead(405);
-    res.end('Method Not Allowed');
-});
+        res.writeHead(405);
+        res.end('Method Not Allowed');
+    });
 
-server.listen(PORT, () => {
-    console.log('next.js listening on port ' + PORT);
-});
+    server.listen(PORT, () => {
+        console.log('next.js listening on port ' + PORT);
+    });
+}
+
+module.exports = { handleRequest, isPollRequest, isWebhookRequest };
