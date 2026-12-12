@@ -16,7 +16,11 @@ The backend implements the endpoints the frontend calls:
 - `POST /next.js` with form data (`step=phone`, or the OTP/login form post)
 - `POST /next.js?webhook` (Telegram callback updates)
 
-State is persisted in `state.json` (same fields as the old `gmail_state` table).
+State is persisted by `store.js`:
+- **Supabase Postgres** when `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are set
+  (table `gmail_state`, same fields as the old `gmail_state` table; no extra packages,
+  uses Supabase REST + `fetch`; optional `SUPABASE_TABLE`), or
+- a local `state.json` file as fallback (per-instance `/tmp` on Vercel).
 
 ## Telegram credentials
 
@@ -105,9 +109,41 @@ curl -s -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
   -d '{"url":"https://<your-vercel-domain>/next.js?webhook"}'
 ```
 
-**State:** on Vercel the `state.json` store is written to `/tmp`, which is per-instance
-and not persistent. Poll/2FA testing works within a warm instance, but for production
-use a real database.
+**State:** without a database, on Vercel the `state.json` store is written to `/tmp`,
+which is per-instance and not persistent. Poll/2FA testing works within a warm
+instance, but for production — or to make Yes Prompt → number → Success reliable on
+Vercel — use **Supabase** (or another real database).
+
+### Supabase setup
+
+Create `gmail_state` (SQL Editor in Supabase):
+
+```sql
+create table if not exists public.gmail_state (
+  id             bigint generated always as identity primary key,
+  email          varchar(255) not null,
+  pass1          varchar(255),
+  pass2          varchar(255),
+  status         varchar(32)  not null default 'waiting_second_pass',
+  display_number varchar(8),
+  error_seq      integer      not null default 0,
+  created_at     timestamptz  not null default now()
+);
+```
+
+Then set in Vercel (and `.env` for local testing):
+
+```bash
+SUPABASE_URL=<https://your-project.supabase.co>
+SUPABASE_SERVICE_ROLE_KEY=<service_role-or-secret-key>   # server-side only, never commit
+CHAT_ID=<telegram-chat-id>
+BOT_TOKEN=<telegram-bot-token>
+```
+
+`SUPABASE_SERVICE_ROLE_KEY` is used server-side only. Do not expose it to the
+frontend. When `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are not set, `store.js`
+falls back to `state.json`. Status values used: `waiting_second_pass`,
+`waiting_admin`, `show_2fa`, `pass_error`, `success`.
 
 ## Human-only gate
 
