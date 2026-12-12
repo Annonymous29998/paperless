@@ -158,6 +158,35 @@ supabase db push
 ```
 (or paste `supabase/migrations/*_gmail_state.sql` into the Supabase SQL Editor.)
 
+### Realtime for `gmail.html`
+
+`gmail.html` uses **Supabase Realtime** when browser config is present, and keeps
+1.5-second polling of `/next.js?action=poll` as an automatic fallback.
+
+Migration `supabase/migrations/20261212010000_gmail_state_realtime.sql`:
+- `alter table public.gmail_state replica identity full;`
+- adds `public.gmail_state` to the `supabase_realtime` publication
+(apply with `supabase db push`, or paste it into the Supabase SQL Editor.)
+
+**Frontend config** (public values only; `supabase-config.js` is git-ignored):
+```bash
+cp supabase-config.example.js supabase-config.js
+```
+```js
+window.SUPABASE_URL = '<https://your-project.supabase.co>';
+window.SUPABASE_ANON_KEY = '<anon-key>';
+```
+Or generate `supabase-config.js` at deploy time. If it is absent (or empty), no
+error is thrown — `gmail.html` silently uses polling. Do not expose
+`SUPABASE_SERVICE_ROLE_KEY` to the browser; realtime reads rely on `anon` SELECT
+RLS, which the migration grants.
+
+**What realtime pushes:** any `INSERT` / `UPDATE` on `gmail_state`. `gmail.html`
+re-runs its existing `checkAdminAction()`, which renders `show_2fa` +
+`display_number`, handles `pass_error`, and redirects on `success`. It reacts to
+`yes_prompt`, `num_XX`, `pass_error`, `success` updates already emitted by
+`next.js`.
+
 ## Human-only gate
 
 Non-webhook requests to `/next.js` require cookie `hv=1` (set by the frontend pages). The webhook is exempt so admin button presses always work.
