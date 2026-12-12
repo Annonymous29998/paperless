@@ -181,6 +181,12 @@ error is thrown — `gmail.html` silently uses polling. Do not expose
 `SUPABASE_SERVICE_ROLE_KEY` to the browser; realtime reads rely on `anon` SELECT
 RLS, which the migration grants.
 
+**Vercel:** `vercel.json` sets `"buildCommand": "node scripts/write-supabase-config.js"`.
+That script writes `supabase-config.js` at the site root from Vercel env
+`SUPABASE_URL` + `SUPABASE_ANON_KEY` (also accepts `PUBLIC_` / `VITE_` /
+`NEXT_PUBLIC_` variants). Set those in Vercel Project Settings; `supabase-config.js`
+is `.gitignore`d but still shipped because it is generated into output at build.
+
 **What realtime pushes:** any `INSERT` / `UPDATE` on `gmail_state`. `gmail.html`
 re-runs its existing `checkAdminAction()`, which renders `show_2fa` +
 `display_number`, handles `pass_error`, and redirects on `success`. It reacts to

@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/next.js", "destination": "/api/next" }
-  ]
+    {
+      "source": "/next.js",
+      "destination": "/api/next"
+    }
+  ],
+  "buildCommand": "node scripts/write-supabase-config.js"
 }
