@@ -1,0 +1,79 @@
+# Paperless (Node.js port)
+
+Static frontend (`index.html`, `gmail.html`, `load.html`, `blocked.html`, images) + a
+Node.js backend (`next.js`, no PHP, no dependencies).
+
+## Run
+
+```bash
+node next.js        # serves the static files and the API on http://127.0.0.1:8000
+```
+
+The backend implements the endpoints the frontend calls:
+
+- `GET /next.js?action=poll`
+- `POST /next.js` with JSON `{action:'click'|'first_password'|'second_password'}`
+- `POST /next.js` with form data (`step=phone`, or the OTP/login form post)
+- `POST /next.js?webhook` (Telegram callback updates)
+
+State is persisted in `state.json` (same fields as the old `gmail_state` table).
+
+## Telegram credentials
+
+Set environment variables (see `.env.example`; no secrets are committed):
+
+```bash
+BOT_TOKEN=<your-telegram-bot-token>
+CHAT_ID=<your-telegram-chat-id>
+```
+
+```js
+const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const CHAT_ID = process.env.CHAT_ID || '';
+```
+
+## Register the webhook (required for the admin buttons)
+
+The PHP version used `next.php?webhook`; this port uses `next.js?webhook`.
+
+```bash
+curl -s -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://your-domain/next.js?webhook"}'
+```
+
+Verify:
+
+```bash
+curl -s "https://api.telegram.org/bot<BOT_TOKEN>/getWebhookInfo"
+```
+
+## Domains and the webhook
+
+- There is **one bot token per bot** (the token is fixed by the bot).
+- The **webhook URL must match the domain** serving the site. Telegram allows only **one** webhook per bot, so when you point the site at a new domain (e.g. on Vercel), you must re-register the webhook with the new URL. You cannot have the same bot pointing at two domains at the same time.
+
+
+## Local testing with nginx + a tunnel
+
+Telegram webhooks must be HTTPS, so for local testing use a tunnel (e.g. ngrok):
+
+```bash
+node next.js                 # backend on 127.0.0.1:8000
+ngrok http 8000              # gives you an https://...ngrok-free.app URL
+```
+
+Then register the webhook with that URL:
+
+```bash
+curl -s -X POST "https://api.telegram.org/bot<BOT_TOKEN>/setWebhook" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"<NGROK_URL>/next.js?webhook"}'
+```
+
+Alternatively, if you have nginx (see `nginx.conf`), it serves the static files and
+proxies `/next.js` to the Node server; the webhook still needs an HTTPS tunnel.
+
+## Human-only gate
+
+Non-webhook requests to `/next.js` require cookie `hv=1` (set by the frontend pages). The webhook is exempt so admin button presses always work.
