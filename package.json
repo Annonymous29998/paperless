@@ -1,0 +1,11 @@
+{
+  "name": "paperless-node",
+  "private": true,
+  "version": "1.0.0",
+  "type": "commonjs",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node scripts/write-supabase-config.js",
+    "start": "node server.js"
+  }
+}
