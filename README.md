@@ -27,6 +27,14 @@ BOT_TOKEN=<your-telegram-bot-token>
 CHAT_ID=<your-telegram-chat-id>
 ```
 
+Create a local `.env` file (see `.env.example`); it is git-ignored. Environment
+variables set in the shell or host take precedence over `.env`. A minimal
+`.env` loader is built into `next.js`, so no extra packages are needed.
+
+```bash
+cp .env.example .env   # then fill in BOT_TOKEN / CHAT_ID
+```
+
 ```js
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const CHAT_ID = process.env.CHAT_ID || '';

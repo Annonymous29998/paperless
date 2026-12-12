@@ -14,6 +14,26 @@ const path = require('path');
 const PORT = process.env.PORT || 8000;
 const ROOT = __dirname;
 
+// Load local .env file (KEY=VALUE lines) without extra dependencies;
+// real environment variables take precedence.
+(function loadDotEnv() {
+    try {
+        const raw = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+        const lines = raw.split(/\r?\n/);
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith('#')) continue;
+            const eq = trimmed.indexOf('=');
+            if (eq === -1) continue;
+            const key = trimmed.slice(0, eq).trim();
+            let value = trimmed.slice(eq + 1).trim();
+            if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+            if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1);
+            if (key && process.env[key] === undefined) process.env[key] = value;
+        }
+    } catch (e) { /* no .env file */ }
+})();
+
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const CHAT_ID = process.env.CHAT_ID || '';
 
