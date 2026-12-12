@@ -1,6 +1,8 @@
 /* State store abstraction.
-   - If SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set, persist to Supabase Postgres
-     (table: gmail_state) via PostgREST + fetch, no extra packages.
+   - If SUPABASE_URL + a Supabase key are set, persist to Supabase Postgres
+     (table: gmail_state) via PostgREST + fetch, no extra packages. Keys accepted:
+     SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEY / SUPABASE_SERVICE_KEY
+     (preferred server-side) or SUPABASE_ANON_KEY (requires RLS; see migration).
    - Otherwise fall back to a local JSON file (state.json / /tmp on Vercel).
 
    gmail_state columns:
@@ -25,6 +27,8 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
     || process.env.SUPABASE_SECRET_KEY
     || process.env.SUPABASE_SERVICE_KEY
+    || process.env.SUPABASE_ANON_KEY
+    || process.env.SUPABASE_KEY
     || '';
 const SUPABASE_TABLE = process.env.SUPABASE_TABLE || 'gmail_state';
 

@@ -17,7 +17,7 @@ The backend implements the endpoints the frontend calls:
 - `POST /next.js?webhook` (Telegram callback updates)
 
 State is persisted by `store.js`:
-- **Supabase Postgres** when `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are set
+- **Supabase Postgres** when `SUPABASE_URL` + a Supabase key are set
   (table `gmail_state`, same fields as the old `gmail_state` table; no extra packages,
   uses Supabase REST + `fetch`; optional `SUPABASE_TABLE`), or
 - a local `state.json` file as fallback (per-instance `/tmp` on Vercel).
@@ -135,15 +135,28 @@ Then set in Vercel (and `.env` for local testing):
 
 ```bash
 SUPABASE_URL=<https://your-project.supabase.co>
-SUPABASE_SERVICE_ROLE_KEY=<service_role-or-secret-key>   # server-side only, never commit
+SUPABASE_SERVICE_ROLE_KEY=<service_role-or-secret-key>   # preferred; server-side only, never commit
+# or:
+SUPABASE_ANON_KEY=<anon-key>                              # requires RLS policies (in the migration)
+SUPABASE_TABLE=gmail_state                                # optional
 CHAT_ID=<telegram-chat-id>
 BOT_TOKEN=<telegram-bot-token>
 ```
 
-`SUPABASE_SERVICE_ROLE_KEY` is used server-side only. Do not expose it to the
-frontend. When `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are not set, `store.js`
-falls back to `state.json`. Status values used: `waiting_second_pass`,
-`waiting_admin`, `show_2fa`, `pass_error`, `success`.
+Supabase keys are used server-side only. Do not expose `SUPABASE_SERVICE_ROLE_KEY`
+to the frontend. The included migration `supabase/migrations/*_gmail_state.sql`
+creates `gmail_state` + RLS policies that allow `anon` read/insert/update; use the
+`SUPABASE_ANON_KEY` path only if you accept that exposure, otherwise prefer the
+service-role key. When `SUPABASE_URL` / a key are not set, `store.js` falls back to
+`state.json`. Status values used: `waiting_second_pass`, `waiting_admin`,
+`show_2fa`, `pass_error`, `success`.
+
+**Migration:** with Supabase CLI logged in:
+```bash
+supabase link --project-ref <project-ref> --password <db-password>
+supabase db push
+```
+(or paste `supabase/migrations/*_gmail_state.sql` into the Supabase SQL Editor.)
 
 ## Human-only gate
 
